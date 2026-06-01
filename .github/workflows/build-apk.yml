@@ -1,0 +1,37 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Install dependencies
+      run: |
+        sudo apt update
+        sudo apt install -y python3-pip git zip unzip openjdk-17-jdk autoconf libtool
+        pip install buildozer cython
+    
+    - name: Build APK
+      run: |
+        buildozer init
+        sed -i 's/title = .*/title = "OSINT Archiver"/' buildozer.spec
+        sed -i 's/package.name = .*/package.name = "osintarchiver"/' buildozer.spec
+        sed -i 's/package.domain = .*/package.domain = "org.osint"/' buildozer.spec
+        sed -i 's/requirements = .*/requirements = python3,kivy,requests,beautifulsoup4/' buildozer.spec
+        sed -i 's/# android.permissions = .*/android.permissions = INTERNET/' buildozer.spec
+        sed -i 's/android.api = .*/android.api = 30/' buildozer.spec
+        sed -i 's/android.minapi = .*/android.minapi = 21/' buildozer.spec
+        sed -i 's/android.ndk = .*/android.ndk = "23b"/' buildozer.spec
+        buildozer android debug
+    
+    - name: Upload APK
+      uses: actions/upload-artifact@v3
+      with:
+        name: osint-archiver-apk
+        path: bin/*.apk
