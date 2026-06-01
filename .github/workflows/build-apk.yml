@@ -22,10 +22,15 @@ jobs:
         pip install --upgrade pip
         pip install cython buildozer
     
-    - name: Setup Buildozer (remove old spec)
+    - name: Setup Buildozer
       run: |
         rm -f buildozer.spec
         buildozer init
+    
+    - name: Accept Android licenses
+      run: |
+        yes | ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses
+      continue-on-error: true
     
     - name: Fix buildozer.spec
       run: |
@@ -38,6 +43,8 @@ jobs:
         sed -i 's/android.minapi = .*/android.minapi = 21/' buildozer.spec
         sed -i 's/android.ndk = .*/android.ndk = "23b"/' buildozer.spec
         sed -i 's/^log_level = .*/log_level = 2/' buildozer.spec
+        sed -i 's/android.accept_sdk_license = .*/android.accept_sdk_license = True/' buildozer.spec
+        sed -i 's/# android.sdk_path = .*/android.sdk_path = ~\/.buildozer\/android\/platform\/android-sdk/' buildozer.spec
     
     - name: Build APK
       run: |
