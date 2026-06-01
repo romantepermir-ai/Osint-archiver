@@ -9,17 +9,25 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v3
+    - name: Checkout code
+      uses: actions/checkout@v3
     
-    - name: Install dependencies
+    - name: Install system dependencies
       run: |
-        sudo apt update
-        sudo apt install -y python3-pip git zip unzip openjdk-17-jdk autoconf libtool
-        pip install buildozer cython
+        sudo apt-get update
+        sudo apt-get install -y python3-pip git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev
     
-    - name: Build APK
+    - name: Install Python dependencies
+      run: |
+        pip install --upgrade pip
+        pip install cython buildozer
+    
+    - name: Setup Buildozer
       run: |
         buildozer init
+    
+    - name: Fix buildozer.spec
+      run: |
         sed -i 's/title = .*/title = "OSINT Archiver"/' buildozer.spec
         sed -i 's/package.name = .*/package.name = "osintarchiver"/' buildozer.spec
         sed -i 's/package.domain = .*/package.domain = "org.osint"/' buildozer.spec
@@ -28,10 +36,14 @@ jobs:
         sed -i 's/android.api = .*/android.api = 30/' buildozer.spec
         sed -i 's/android.minapi = .*/android.minapi = 21/' buildozer.spec
         sed -i 's/android.ndk = .*/android.ndk = "23b"/' buildozer.spec
+        sed -i 's/^log_level = .*/log_level = 2/' buildozer.spec
+    
+    - name: Build APK
+      run: |
         buildozer android debug
     
     - name: Upload APK
-      uses: actions/upload-artifact@v3
+      uses: actions/upload-artifact@v4
       with:
         name: osint-archiver-apk
         path: bin/*.apk
